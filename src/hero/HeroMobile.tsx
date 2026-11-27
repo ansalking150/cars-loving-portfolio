@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "../i18n/LanguageContext";
 import { asset } from "./assets";
 import { useDrift } from "./useDrift";
@@ -16,7 +16,65 @@ export function HeroMobile() {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const { playIntro, videoSrc, onVideoError } = useDrift(sectionRef, stageRef, videoRef);
+  const tweenRafRef = useRef<number>(0);
+  const [driftState, setDriftState] = useState<"idle" | "playing" | "ended">("idle");
+  const { videoSrc, onVideoError } = useDrift(sectionRef, stageRef, videoRef);
+
+  useEffect(() => {
+    return () => cancelAnimationFrame(tweenRafRef.current);
+  }, []);
+
+  const handlePlayDrift = () => {
+    const video = videoRef.current;
+    cancelAnimationFrame(tweenRafRef.current);
+
+    if (driftState === "playing") {
+      video?.pause();
+      setDriftState("ended");
+      return;
+    }
+
+    if (video) {
+      try {
+        video.muted = true;
+        video.playsInline = true;
+        video.currentTime = 0;
+        video.dataset.ready = "true";
+        const playPromise = video.play();
+        setDriftState("playing");
+
+        const onEnded = () => {
+          setDriftState("ended");
+        };
+        video.addEventListener("ended", onEnded, { once: true });
+
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {
+            // Fallback rAF progress tween over 3.5s if mobile browser blocks native video.play()
+            const start = performance.now();
+            const dur = 3500;
+            const step = (now: number) => {
+              const p = Math.min(1, (now - start) / dur);
+              if (video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0) {
+                video.currentTime = p * Math.max(0, video.duration - 0.02);
+              }
+              if (p < 1) {
+                tweenRafRef.current = requestAnimationFrame(step);
+              } else {
+                setDriftState("ended");
+              }
+            };
+            tweenRafRef.current = requestAnimationFrame(step);
+          });
+        }
+        return;
+      } catch {
+        // Fallback below
+      }
+    }
+
+    setDriftState("ended");
+  };
 
   return (
     <section
@@ -97,13 +155,29 @@ export function HeroMobile() {
             </span>
             <button
               type="button"
-              onClick={playIntro}
+              onClick={handlePlayDrift}
               className={`${
                 isRTL ? "label-ar" : "label-mono"
-              } flex cursor-pointer items-center gap-2 rounded-full border border-hairline bg-surface px-4 py-2.5 text-ink`}
+              } flex cursor-pointer items-center gap-2 rounded-full border border-hairline bg-surface px-4 py-2.5 text-ink transition-colors duration-200 ${
+                driftState === "playing" ? "border-crimson bg-crimson/15" : ""
+              }`}
             >
-              <img src={asset.play} alt="" aria-hidden className="h-2.5 w-2" />
-              {t.drift.playDriftMobile}
+              {driftState === "playing" ? (
+                <>
+                  <span aria-hidden className="size-2 bg-crimson" />
+                  {t.drift.playingMobile}
+                </>
+              ) : driftState === "ended" ? (
+                <>
+                  <span aria-hidden className="text-[11px] leading-none">↻</span>
+                  {t.drift.replayDriftMobile}
+                </>
+              ) : (
+                <>
+                  <img src={asset.play} alt="" aria-hidden className="h-2.5 w-2" />
+                  {t.drift.playDriftMobile}
+                </>
+              )}
             </button>
           </div>
         </div>

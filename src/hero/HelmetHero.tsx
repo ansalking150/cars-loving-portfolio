@@ -105,7 +105,7 @@ export function HelmetHero({ topLayer, revealLayer }: HelmetHeroProps) {
       aria-label="Hero"
       className="relative h-[112svh] w-full bg-bg"
     >
-      <div className="sticky top-0 h-svh w-full overflow-hidden bg-bg">
+      <div className="sticky top-0 h-svh min-h-[100svh] w-full overflow-hidden bg-bg">
         {/* Ambient radial depth vignette behind back-layer typography */}
         <div
           aria-hidden
@@ -193,10 +193,66 @@ export function HelmetHero({ topLayer, revealLayer }: HelmetHeroProps) {
             </span>
           </div>
 
-          {/* Bottom-Left: Live Biometric Telemetry */}
+          {/* Mobile (< 768px) Bottom HUD: Clean vertical Flex column with safe-area padding, zero overlap */}
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 px-6 md:hidden"
+            style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
+          >
+            <button
+              type="button"
+              aria-pressed={fullActive}
+              onClick={() => xrayRef.current?.toggleFullReveal()}
+              dir={isRTL ? "rtl" : "ltr"}
+              className={`${
+                isRTL ? "label-ar" : "label-mono"
+              } pointer-events-auto flex cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2.5 backdrop-blur-sm transition-colors duration-200 select-none ${
+                fullActive
+                  ? "border-crimson bg-crimson/15 text-ink"
+                  : "border-divider bg-surface/85 text-muted hover:border-crimson/60 hover:text-ink"
+              }`}
+            >
+              <span
+                aria-hidden
+                className={`size-1.5 rounded-full transition-colors duration-200 ${
+                  fullActive ? "bg-crimson" : "bg-muted/60"
+                }`}
+              />
+              <span className="whitespace-nowrap">
+                {fullActive ? t.hero.pillTapHide : t.hero.pillTapReveal}
+              </span>
+            </button>
+
+            <div className="flex w-full items-center justify-between gap-3 border-t border-divider/60 pt-2.5">
+              <div
+                aria-hidden
+                className="label-mono flex min-w-0 items-center gap-2 truncate text-[11px] text-muted/75"
+              >
+                <span dir={isRTL ? "rtl" : "ltr"} className={isRTL ? "label-ar text-[11px]" : ""}>
+                  {t.hero.idLabel}
+                </span>
+                <span className="text-divider">//</span>
+                <span className={visorBypassed ? "text-crimson" : "text-muted/75"}>
+                  {visorBypassed ? t.hero.visorBypassed : t.hero.visorLocked}
+                </span>
+              </div>
+
+              <a
+                href="#drift"
+                onClick={scrollToDrift}
+                aria-label={t.hero.scrollToDrift}
+                className="pointer-events-auto flex shrink-0 items-center text-muted/70 transition-colors duration-200 hover:text-ink"
+              >
+                <span aria-hidden className="relative h-6 w-px overflow-hidden bg-hairline">
+                  <span className="scroll-line-drop absolute inset-x-0 top-0 h-1/2 bg-crimson" />
+                </span>
+              </a>
+            </div>
+          </div>
+
+          {/* Desktop (>= 768px) Bottom-Left: Live Biometric Telemetry */}
           <div
             aria-hidden
-            className="absolute bottom-6 left-6 pb-2.5 pl-3 sm:bottom-9 sm:left-12 lg:left-20"
+            className="absolute bottom-9 left-12 hidden pb-2.5 pl-3 md:block lg:left-20"
           >
             <span className="absolute bottom-0 left-0 size-3.5 border-b border-l border-divider" />
             <div className="label-mono flex flex-col items-start gap-1 text-muted/70">
@@ -210,12 +266,12 @@ export function HelmetHero({ topLayer, revealLayer }: HelmetHeroProps) {
               >
                 {visorBypassed ? t.hero.visorBypassed : t.hero.visorLocked}
               </span>
-              <span className="hidden sm:inline">{t.hero.statusActive}</span>
+              <span>{t.hero.statusActive}</span>
             </div>
           </div>
 
-          {/* Bottom-Center: [ HOLD / CLICK TO REVEAL ] Pill Toggle */}
-          <div className="pointer-events-auto absolute bottom-6 left-1/2 -translate-x-1/2 sm:bottom-9">
+          {/* Desktop (>= 768px) Bottom-Center: [ HOLD / CLICK TO REVEAL ] Pill Toggle */}
+          <div className="pointer-events-auto absolute bottom-9 left-1/2 hidden -translate-x-1/2 md:block">
             <button
               type="button"
               aria-pressed={fullActive}
@@ -227,7 +283,7 @@ export function HelmetHero({ topLayer, revealLayer }: HelmetHeroProps) {
               dir={isRTL ? "rtl" : "ltr"}
               className={`${
                 isRTL ? "label-ar" : "label-mono"
-              } flex cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2.5 backdrop-blur-sm transition-colors duration-200 select-none sm:px-5 ${
+              } flex cursor-pointer items-center gap-2.5 rounded-full border px-5 py-2.5 backdrop-blur-sm transition-colors duration-200 select-none ${
                 fullActive
                   ? "border-crimson bg-crimson/15 text-ink"
                   : "border-divider bg-surface/85 text-muted hover:border-crimson/60 hover:text-ink"
@@ -245,8 +301,8 @@ export function HelmetHero({ topLayer, revealLayer }: HelmetHeroProps) {
             </button>
           </div>
 
-          {/* Bottom-Right: Subtle Scroll Indicator (SCROLL TO DRIFT ↓ + animated crimson line) */}
-          <div className="pointer-events-auto absolute right-6 bottom-6 pr-3 pb-2.5 sm:right-12 sm:bottom-9 lg:right-20">
+          {/* Desktop (>= 768px) Bottom-Right: Subtle Scroll Indicator */}
+          <div className="pointer-events-auto absolute right-12 bottom-9 hidden pr-3 pb-2.5 md:block lg:right-20">
             <span
               aria-hidden
               className="pointer-events-none absolute right-0 bottom-0 size-3.5 border-r border-b border-divider"
@@ -258,7 +314,7 @@ export function HelmetHero({ topLayer, revealLayer }: HelmetHeroProps) {
             >
               <span
                 dir={isRTL ? "rtl" : "ltr"}
-                className={`${isRTL ? "label-ar" : "label-mono"} hidden sm:inline`}
+                className={`${isRTL ? "label-ar" : "label-mono"}`}
               >
                 {t.hero.scrollToDrift}
               </span>

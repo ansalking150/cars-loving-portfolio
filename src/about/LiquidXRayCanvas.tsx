@@ -967,15 +967,22 @@ export const LiquidXRayCanvas = forwardRef<LiquidXRayHandle, LiquidXRayCanvasPro
   }, []);
 
   const onCanvasPointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
     updatePointerFromEvent(e.clientX, e.clientY, true);
   };
 
   const onCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "mouse" || e.buttons > 0 || e.pointerType === "touch") {
+    const g = gestureRef.current;
+    if (e.pointerType === "touch") {
+      if (Math.hypot(e.clientX - g.downX, e.clientY - g.downY) > 10) {
+        g.dragged = true;
+      }
+      return;
+    }
+    if (e.pointerType === "mouse" || e.buttons > 0) {
       updatePointerFromEvent(e.clientX, e.clientY);
       markInteracted();
     }
-    const g = gestureRef.current;
     if (Math.hypot(e.clientX - g.downX, e.clientY - g.downY) > 10) {
       g.dragged = true;
       window.clearTimeout(g.timer);
@@ -992,14 +999,21 @@ export const LiquidXRayCanvas = forwardRef<LiquidXRayHandle, LiquidXRayCanvasPro
   };
 
   const onCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    const { u, v } = updatePointerFromEvent(e.clientX, e.clientY, true);
-    markInteracted();
     const g = gestureRef.current;
     g.downX = e.clientX;
     g.downY = e.clientY;
     g.dragged = false;
     g.holdTriggered = false;
     window.clearTimeout(g.timer);
+
+    // On touch devices, disable touch-drag scanning so vertical scrolling stays 100% smooth;
+    // only a clean tap on pointerup triggers the full crimson wave reveal.
+    if (e.pointerType === "touch") {
+      return;
+    }
+
+    const { u, v } = updatePointerFromEvent(e.clientX, e.clientY, true);
+    markInteracted();
     g.timer = window.setTimeout(() => {
       if (!g.dragged) {
         g.holdTriggered = true;
@@ -1019,10 +1033,20 @@ export const LiquidXRayCanvas = forwardRef<LiquidXRayHandle, LiquidXRayCanvasPro
       return;
     }
     if (!g.dragged) {
-      const { u, v } = updatePointerFromEvent(e.clientX, e.clientY, true);
-      simRef.current.waveOriginX = u;
-      simRef.current.waveOriginY = v;
-      setLockedFull((prev) => !prev);
+      if (e.pointerType === "touch") {
+        const rect = frameRef.current?.getBoundingClientRect();
+        if (rect && rect.width > 0 && rect.height > 0) {
+          simRef.current.waveOriginX = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+          simRef.current.waveOriginY = Math.min(1, Math.max(0, 1 - (e.clientY - rect.top) / rect.height));
+        }
+        markInteracted();
+        setLockedFull((prev) => !prev);
+      } else {
+        const { u, v } = updatePointerFromEvent(e.clientX, e.clientY, true);
+        simRef.current.waveOriginX = u;
+        simRef.current.waveOriginY = v;
+        setLockedFull((prev) => !prev);
+      }
     }
     if (e.pointerType === "touch") {
       simRef.current.inside = false;

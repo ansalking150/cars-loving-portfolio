@@ -77,7 +77,7 @@ export function UnderTheHood() {
 
             <h2
               id="about-heading"
-              className={`${headingCls} mt-4 max-w-[26ch] text-[clamp(28px,3.6vw,48px)] text-ink`}
+              className={`${headingCls} mt-4 max-w-[26ch] text-[clamp(1.75rem,7vw,2.5rem)] leading-[1.08] text-ink md:text-[clamp(32px,3.6vw,48px)] md:leading-[1.04]`}
             >
               {t.underHood.heading}
             </h2>
@@ -250,7 +250,7 @@ export function UnderTheHood() {
             <div
               ref={specGridRef}
               onPointerMove={onGridPointerMove}
-              className="group/spot relative overflow-hidden bg-divider p-px"
+              className="group/spot relative bg-divider p-px md:overflow-hidden"
             >
               {/* Border-illuminating radial spotlight layer sitting right behind the 1px grid hairlines */}
               <div
@@ -279,8 +279,12 @@ export function UnderTheHood() {
                       <dd
                         dir={item.code === "02" ? "ltr" : undefined}
                         className={`${
-                          isRTL && item.code !== "02" ? "type-ar-display text-[22px]" : "type-display-wrap text-[21px] sm:text-[23px]"
-                        } text-ink ${isRTL && item.code === "02" ? "text-right" : ""}`}
+                          isRTL && item.code !== "02"
+                            ? "type-ar-display text-[22px]"
+                            : "type-display-wrap text-[21px] sm:text-[23px]"
+                        } leading-[1.15] text-ink antialiased ${
+                          isRTL && item.code === "02" ? "text-right" : ""
+                        }`}
                       >
                         {item.value}
                       </dd>

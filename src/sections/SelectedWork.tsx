@@ -29,7 +29,7 @@ export function SelectedWork() {
         if (!inner || !dim) continue;
 
         if (!isMd || i === PROJECTS.length - 1) {
-          inner.style.transform = "";
+          inner.style.transform = isMd ? "" : "none";
           dim.style.opacity = "0";
           continue;
         }
@@ -131,7 +131,7 @@ export function SelectedWork() {
         </div>
 
         {/* Sticky Stacking Telemetry Build Showcase (desktop >= 768px sticky, mobile vertical) */}
-        <div className="mx-auto mt-14 flex max-w-[1280px] flex-col gap-10 md:mt-16 md:gap-14">
+        <div className="mx-auto mt-14 flex max-w-[1280px] flex-col gap-6 md:mt-16 md:gap-14">
           {PROJECTS.map((project, idx) => {
             const isLatinTitle = lang === "en" || project.titleIsLatinInAr;
             return (
@@ -152,20 +152,20 @@ export function SelectedWork() {
                   ref={(el) => {
                     innerRefs.current[idx] = el;
                   }}
-                  className="group relative origin-top overflow-hidden border border-divider bg-carbon transition-colors duration-300 will-change-transform hover:border-crimson/55"
+                  className="group relative origin-top border border-divider bg-carbon [transform:none] transition-colors duration-300 hover:border-crimson/55 md:overflow-hidden md:will-change-transform"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-[60fr_40fr]">
                     {/* Left (60%): Clean 16:10 Project Visual + Cursor-Following VIEW BUILD Pill */}
                     <div
                       onClick={() => setActiveProject(project)}
                       onPointerMove={onMediaPointerMove}
-                      className="group/media relative aspect-[16/10] w-full cursor-pointer overflow-hidden border-b border-divider bg-surface md:border-e md:border-b-0"
+                      className="group/media relative aspect-[16/10] w-full cursor-pointer overflow-hidden border-b border-divider bg-[#0A0A0C] md:border-e md:border-b-0"
                     >
                       <img
                         src={project.image}
                         alt={project.title[lang]}
                         loading={idx === 0 ? "eager" : "lazy"}
-                        className="size-full object-cover transition-transform duration-700 ease-out group-hover/media:scale-[1.04]"
+                        className="size-full bg-[#0A0A0C] object-contain object-top transition-transform duration-700 ease-out md:object-cover md:group-hover/media:scale-[1.04]"
                       />
                       <div
                         aria-hidden
@@ -205,20 +205,17 @@ export function SelectedWork() {
                         {/* Bold Wide Display Title */}
                         <h3
                           dir={isLatinTitle ? "ltr" : undefined}
-                          className={`${
-                            isLatinTitle ? "type-display-wrap" : "type-ar-display"
-                          } mt-6 text-[clamp(24px,2.4vw,34px)] text-ink ${
-                            isRTL && isLatinTitle ? "text-right" : ""
-                          }`}
+                          className={`${isLatinTitle ? "type-display-wrap" : "type-ar-display"
+                            } mt-6 text-[clamp(24px,2.4vw,34px)] text-ink ${isRTL && isLatinTitle ? "text-right" : ""
+                            }`}
                         >
                           {project.title[lang]}
                         </h3>
 
                         {/* Concise Engineering Highlight */}
                         <p
-                          className={`mt-4 line-clamp-3 text-[16px] text-muted ${
-                            isRTL ? "leading-[28px]" : "leading-[26px]"
-                          }`}
+                          className={`mt-4 line-clamp-3 text-[16px] text-muted ${isRTL ? "leading-[28px]" : "leading-[26px]"
+                            }`}
                         >
                           {project.description[lang]}
                         </p>
@@ -319,20 +316,17 @@ export function SelectedWork() {
               <h3
                 id="project-modal-title"
                 dir={lang === "en" || activeProject.titleIsLatinInAr ? "ltr" : undefined}
-                className={`${
-                  lang === "en" || activeProject.titleIsLatinInAr
+                className={`${lang === "en" || activeProject.titleIsLatinInAr
                     ? "type-display-wrap"
                     : "type-ar-display"
-                } mt-2 text-[26px] text-ink ${
-                  isRTL && activeProject.titleIsLatinInAr ? "text-right" : ""
-                }`}
+                  } mt-2 text-[26px] text-ink ${isRTL && activeProject.titleIsLatinInAr ? "text-right" : ""
+                  }`}
               >
                 {activeProject.title[lang]}
               </h3>
               <p
-                className={`mt-3 text-[16px] text-muted ${
-                  isRTL ? "leading-[28px]" : "leading-[26px]"
-                }`}
+                className={`mt-3 text-[16px] text-muted ${isRTL ? "leading-[28px]" : "leading-[26px]"
+                  }`}
               >
                 {activeProject.description[lang]}
               </p>
