@@ -966,19 +966,111 @@ export const LiquidXRayCanvas = forwardRef<LiquidXRayHandle, LiquidXRayCanvasPro
     return { u, v };
   }, []);
 
+  // Native non-passive touch listeners for live finger-drag liquid scanning + smart scroll coexistence
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+
+    let touchMode: "idle" | "visor-paint" | "undecided" | "scroll" = "idle";
+    let startX = 0;
+    let startY = 0;
+    let moved = false;
+
+    const isInsideVisorZone = (u: number, v: number) =>
+      u >= 0.24 && u <= 0.76 && v >= 0.26 && v <= 0.7;
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const rect = el.getBoundingClientRect();
+      const u = Math.min(1, Math.max(0, (t.clientX - rect.left) / Math.max(1, rect.width)));
+      const v = Math.min(1, Math.max(0, (t.clientY - rect.top) / Math.max(1, rect.height)));
+      startX = t.clientX;
+      startY = t.clientY;
+      moved = false;
+
+      if (isInsideVisorZone(u, v)) {
+        touchMode = "visor-paint";
+        updatePointerFromEvent(t.clientX, t.clientY, true);
+        callbacksRef.current.onFirstInteract?.();
+      } else {
+        touchMode = "undecided";
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 1 || touchMode === "scroll" || touchMode === "idle") return;
+      const t = e.touches[0];
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 7) moved = true;
+
+      if (touchMode === "undecided") {
+        if (dist < 7) return;
+        // Horizontal drag anywhere over the helmet paints liquid; vertical drag on outer edges scrolls page naturally
+        if (Math.abs(dx) > Math.abs(dy) * 1.1) {
+          touchMode = "visor-paint";
+          updatePointerFromEvent(t.clientX, t.clientY, true);
+          callbacksRef.current.onFirstInteract?.();
+        } else {
+          touchMode = "scroll";
+          return;
+        }
+      }
+
+      if (touchMode === "visor-paint") {
+        if (e.cancelable) e.preventDefault();
+        updatePointerFromEvent(t.clientX, t.clientY);
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      const wasPainting = touchMode === "visor-paint";
+      touchMode = "idle";
+
+      if (!moved) {
+        const t = e.changedTouches[0];
+        if (t) {
+          const rect = el.getBoundingClientRect();
+          const u = Math.min(1, Math.max(0, (t.clientX - rect.left) / Math.max(1, rect.width)));
+          const v = Math.min(1, Math.max(0, (t.clientY - rect.top) / Math.max(1, rect.height)));
+          simRef.current.waveOriginX = u;
+          simRef.current.waveOriginY = v;
+        }
+        callbacksRef.current.onFirstInteract?.();
+        setLockedFull((prev) => !prev);
+      }
+
+      if (wasPainting || simRef.current.inside) {
+        simRef.current.inside = false;
+        simRef.current.leaveAt = performance.now();
+        simRef.current.wake();
+      }
+    };
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd, { passive: true });
+    el.addEventListener("touchcancel", onTouchEnd, { passive: true });
+
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, [updatePointerFromEvent]);
+
   const onCanvasPointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "touch") return;
     updatePointerFromEvent(e.clientX, e.clientY, true);
   };
 
   const onCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
     const g = gestureRef.current;
-    if (e.pointerType === "touch") {
-      if (Math.hypot(e.clientX - g.downX, e.clientY - g.downY) > 10) {
-        g.dragged = true;
-      }
-      return;
-    }
     if (e.pointerType === "mouse" || e.buttons > 0) {
       updatePointerFromEvent(e.clientX, e.clientY);
       markInteracted();
@@ -999,18 +1091,13 @@ export const LiquidXRayCanvas = forwardRef<LiquidXRayHandle, LiquidXRayCanvasPro
   };
 
   const onCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
     const g = gestureRef.current;
     g.downX = e.clientX;
     g.downY = e.clientY;
     g.dragged = false;
     g.holdTriggered = false;
     window.clearTimeout(g.timer);
-
-    // On touch devices, disable touch-drag scanning so vertical scrolling stays 100% smooth;
-    // only a clean tap on pointerup triggers the full crimson wave reveal.
-    if (e.pointerType === "touch") {
-      return;
-    }
 
     const { u, v } = updatePointerFromEvent(e.clientX, e.clientY, true);
     markInteracted();
@@ -1025,6 +1112,7 @@ export const LiquidXRayCanvas = forwardRef<LiquidXRayHandle, LiquidXRayCanvasPro
   };
 
   const onCanvasPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
     const g = gestureRef.current;
     window.clearTimeout(g.timer);
     if (g.holdTriggered) {
@@ -1033,25 +1121,10 @@ export const LiquidXRayCanvas = forwardRef<LiquidXRayHandle, LiquidXRayCanvasPro
       return;
     }
     if (!g.dragged) {
-      if (e.pointerType === "touch") {
-        const rect = frameRef.current?.getBoundingClientRect();
-        if (rect && rect.width > 0 && rect.height > 0) {
-          simRef.current.waveOriginX = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-          simRef.current.waveOriginY = Math.min(1, Math.max(0, 1 - (e.clientY - rect.top) / rect.height));
-        }
-        markInteracted();
-        setLockedFull((prev) => !prev);
-      } else {
-        const { u, v } = updatePointerFromEvent(e.clientX, e.clientY, true);
-        simRef.current.waveOriginX = u;
-        simRef.current.waveOriginY = v;
-        setLockedFull((prev) => !prev);
-      }
-    }
-    if (e.pointerType === "touch") {
-      simRef.current.inside = false;
-      simRef.current.leaveAt = performance.now();
-      simRef.current.wake();
+      const { u, v } = updatePointerFromEvent(e.clientX, e.clientY, true);
+      simRef.current.waveOriginX = u;
+      simRef.current.waveOriginY = v;
+      setLockedFull((prev) => !prev);
     }
   };
 
@@ -1066,7 +1139,7 @@ export const LiquidXRayCanvas = forwardRef<LiquidXRayHandle, LiquidXRayCanvasPro
       onPointerDown={onCanvasPointerDown}
       onPointerUp={onCanvasPointerUp}
       onPointerCancel={onCanvasPointerLeave}
-      className={`relative size-full cursor-crosshair touch-pan-y overflow-hidden select-none ${className}`}
+      className={`no-ios-callout relative size-full cursor-crosshair touch-pan-y overflow-hidden select-none ${className}`}
     >
       {/* Instant 0ms masked closed-visor fallback before WebGL textures settle */}
       <div

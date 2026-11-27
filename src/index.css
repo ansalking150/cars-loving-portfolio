@@ -156,3 +156,34 @@
 @utility animate-marquee {
   animation: marquee-drift 32s linear infinite;
 }
+
+@utility bg-telemetry-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@utility no-ios-callout {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@keyframes visor-initial-pulse {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.86);
+  }
+  35% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.16);
+  }
+}
+
+@utility animate-visor-pulse {
+  animation: visor-initial-pulse 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.25s 1 both;
+}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MobileReveal } from "../components/MobileReveal";
 import { TECH_MARQUEE, useLanguage } from "../i18n/LanguageContext";
 
 const SHUTTER_EASE = "cubic-bezier(0.77, 0, 0.175, 1)";
@@ -6,12 +7,15 @@ const SHUTTER_EASE = "cubic-bezier(0.77, 0, 0.175, 1)";
 export function UnderTheHood() {
   const { isRTL, t } = useLanguage();
   const specGridRef = useRef<HTMLDivElement>(null);
+  const specCardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const portraitRef = useRef<HTMLDivElement>(null);
   const laserTimerRef = useRef<number | null>(null);
+  const lastTouchAtRef = useRef<number>(0);
 
   const [isOffDuty, setIsOffDuty] = useState(false);
   const [laserVisible, setLaserVisible] = useState(false);
   const [isCoarsePointer, setIsCoarsePointer] = useState(false);
+  const [activeSpecIdx, setActiveSpecIdx] = useState<number | null>(null);
 
   const labelCls = isRTL ? "label-ar" : "label-mono";
   const headingCls = isRTL ? "type-ar-display" : "type-display-wrap";
@@ -28,6 +32,45 @@ export function UnderTheHood() {
         window.clearTimeout(laserTimerRef.current);
       }
     };
+  }, []);
+
+  // Mobile Scroll-Active Spotlight: illuminate whichever spec card is centered in the viewport
+  useEffect(() => {
+    if (window.innerWidth >= 768) {
+      setActiveSpecIdx(null);
+      return;
+    }
+
+    const ratios = new Map<number, number>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const idx = Number((entry.target as HTMLElement).dataset.specIdx);
+          if (!Number.isNaN(idx)) {
+            ratios.set(idx, entry.isIntersecting ? entry.intersectionRatio : 0);
+          }
+        }
+        let bestIdx: number | null = null;
+        let bestRatio = 0;
+        ratios.forEach((r, idx) => {
+          if (r > bestRatio) {
+            bestRatio = r;
+            bestIdx = idx;
+          }
+        });
+        setActiveSpecIdx(bestIdx);
+      },
+      {
+        rootMargin: "-32% 0px -32% 0px",
+        threshold: [0, 0.25, 0.5, 0.75, 1],
+      },
+    );
+
+    specCardRefs.current.forEach((el) => {
+      if (el) io.observe(el);
+    });
+
+    return () => io.disconnect();
   }, []);
 
   const triggerShutterMode = (next: boolean) => {
@@ -66,22 +109,27 @@ export function UnderTheHood() {
       aria-labelledby="about-heading"
       className="relative border-t border-divider bg-bg py-24 sm:py-28 lg:py-36"
     >
-      <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-12 lg:px-20">
+      {/* Mobile subtle atmospheric telemetry grid */}
+      <div aria-hidden className="bg-telemetry-grid pointer-events-none absolute inset-0 md:hidden" />
+
+      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-6 sm:px-12 lg:px-20">
         <div className="mx-auto max-w-[1280px]">
           {/* Section Header */}
-          <div>
-            <div className="flex items-center gap-3">
-              <span aria-hidden className="dot-pulse size-2 rounded-full bg-crimson" />
-              <span className={`${labelCls} text-muted`}>{t.underHood.tag}</span>
-            </div>
+          <MobileReveal>
+            <div>
+              <div className="flex items-center gap-3">
+                <span aria-hidden className="dot-pulse size-2 rounded-full bg-crimson" />
+                <span className={`${labelCls} text-muted`}>{t.underHood.tag}</span>
+              </div>
 
-            <h2
-              id="about-heading"
-              className={`${headingCls} mt-4 max-w-[26ch] text-[clamp(1.75rem,7vw,2.5rem)] leading-[1.08] text-ink md:text-[clamp(32px,3.6vw,48px)] md:leading-[1.04]`}
-            >
-              {t.underHood.heading}
-            </h2>
-          </div>
+              <h2
+                id="about-heading"
+                className={`${headingCls} mt-4 max-w-[26ch] text-[clamp(1.75rem,7vw,2.5rem)] leading-[1.08] text-ink md:text-[clamp(32px,3.6vw,48px)] md:leading-[1.04]`}
+              >
+                {t.underHood.heading}
+              </h2>
+            </div>
+          </MobileReveal>
 
           {/* Unified Bento Split: Left 40% Portrait + Bio + Resume | Right 60% Spotlight 2x2 Spec Grid */}
           <div className="mt-12 grid grid-cols-1 items-stretch gap-6 lg:mt-14 lg:grid-cols-[40fr_60fr] lg:gap-8">
@@ -95,15 +143,38 @@ export function UnderTheHood() {
                   tabIndex={0}
                   aria-pressed={isOffDuty}
                   aria-label="Toggle portrait between Track Mode and Off-Duty"
+                  onPointerDown={(e) => {
+                    if (e.pointerType === "touch") {
+                      lastTouchAtRef.current = performance.now();
+                    }
+                  }}
                   onPointerMove={onPortraitPointerMove}
                   onPointerEnter={(e) => {
-                    if (e.pointerType !== "touch") triggerShutterMode(true);
+                    if (
+                      e.pointerType === "touch" ||
+                      performance.now() - lastTouchAtRef.current < 600
+                    ) {
+                      return;
+                    }
+                    triggerShutterMode(true);
                   }}
                   onPointerLeave={(e) => {
-                    if (e.pointerType !== "touch") triggerShutterMode(false);
+                    if (
+                      e.pointerType === "touch" ||
+                      performance.now() - lastTouchAtRef.current < 600
+                    ) {
+                      return;
+                    }
+                    triggerShutterMode(false);
                   }}
                   onClick={() => {
-                    if (isCoarsePointer) triggerShutterMode(!isOffDuty);
+                    if (
+                      performance.now() - lastTouchAtRef.current < 800 ||
+                      isCoarsePointer ||
+                      window.innerWidth < 768
+                    ) {
+                      triggerShutterMode(!isOffDuty);
+                    }
                   }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
@@ -193,7 +264,7 @@ export function UnderTheHood() {
                     {/* Top-Right Telemetry Mode Pill */}
                     <div
                       dir="ltr"
-                      className="pointer-events-none absolute right-3 top-3 z-30 flex items-center gap-2 border border-[#1E1E24] bg-[#0A0A0C]/75 px-2.5 py-1 font-mono text-[11px] tracking-[0.06em] backdrop-blur-md transition-colors duration-300"
+                      className="pointer-events-none absolute right-3 top-3 z-30 flex transform-gpu items-center gap-2 border border-[#1E1E24] bg-[#0A0A0C]/80 px-2.5 py-1 font-mono text-[11px] tracking-[0.06em] backdrop-blur-md transition-colors duration-300"
                     >
                       <span
                         aria-hidden
@@ -213,7 +284,7 @@ export function UnderTheHood() {
                     {/* Bottom-Left Telemetry Micro Caption */}
                     <div
                       dir="ltr"
-                      className="pointer-events-none absolute bottom-3 left-3 z-30 font-mono text-[11px] tracking-[0.06em] transition-colors duration-300"
+                      className="pointer-events-none absolute bottom-3 left-3 z-30 transform-gpu font-mono text-[11px] tracking-[0.06em] transition-colors duration-300"
                     >
                       <span className={isOffDuty ? "text-ink/90" : "text-muted/90"}>
                         {isOffDuty
@@ -263,37 +334,67 @@ export function UnderTheHood() {
               />
 
               <dl className="relative z-10 grid h-full grid-cols-1 gap-px sm:grid-cols-2">
-                {t.underHood.specs.map((item) => (
-                  <div
-                    key={item.code}
-                    className="flex flex-col justify-between gap-8 bg-carbon p-7 sm:p-9"
-                  >
-                    <div className="flex items-center justify-between border-b border-divider pb-4">
-                      <dt className={`${labelCls} text-muted`}>{item.label}</dt>
-                      <span dir="ltr" className="label-mono text-crimson/85">
-                        {item.code}
-                      </span>
-                    </div>
-
-                    <div>
-                      <dd
-                        dir={item.code === "02" ? "ltr" : undefined}
-                        className={`${
-                          isRTL && item.code !== "02"
-                            ? "type-ar-display text-[22px]"
-                            : "type-display-wrap text-[21px] sm:text-[23px]"
-                        } leading-[1.15] text-ink antialiased ${
-                          isRTL && item.code === "02" ? "text-right" : ""
+                {t.underHood.specs.map((item, idx) => {
+                  const isMobileSpotlight = activeSpecIdx === idx;
+                  return (
+                    <div
+                      key={item.code}
+                      ref={(el) => {
+                        specCardRefs.current[idx] = el;
+                      }}
+                      data-spec-idx={idx}
+                      className={`relative flex flex-col justify-between gap-8 bg-carbon p-7 transition-colors duration-300 sm:p-9 md:border-0 ${
+                        isMobileSpotlight
+                          ? "ring-1 ring-inset ring-crimson/75 md:ring-0"
+                          : ""
+                      }`}
+                    >
+                      {/* Mobile scroll-active soft top-left crimson radial spotlight */}
+                      <div
+                        aria-hidden
+                        className={`pointer-events-none absolute inset-0 transition-opacity duration-500 md:hidden ${
+                          isMobileSpotlight ? "opacity-100" : "opacity-0"
                         }`}
-                      >
-                        {item.value}
-                      </dd>
-                      <p className={`mt-2.5 text-[15px] text-muted/80 ${bodyLeading}`}>
-                        {item.note}
-                      </p>
+                        style={{
+                          background:
+                            "radial-gradient(240px circle at 0% 0%, rgba(200, 16, 46, 0.14), transparent 70%)",
+                        }}
+                      />
+
+                      <div className="relative z-10 flex items-center justify-between border-b border-divider pb-4">
+                        <dt className={`${labelCls} text-muted`}>{item.label}</dt>
+                        <span
+                          dir="ltr"
+                          className={`label-mono transition-all duration-300 ${
+                            isMobileSpotlight
+                              ? "text-crimson drop-shadow-[0_0_8px_rgba(200,16,46,0.75)] md:text-crimson/85 md:drop-shadow-none"
+                              : "text-crimson/85"
+                          }`}
+                        >
+                          {item.code}
+                        </span>
+                      </div>
+
+                      <div className="relative z-10">
+                        <dd
+                          dir={item.code === "02" ? "ltr" : undefined}
+                          className={`${
+                            isRTL && item.code !== "02"
+                              ? "type-ar-display text-[22px]"
+                              : "type-display-wrap text-[21px] sm:text-[23px]"
+                          } leading-[1.15] text-ink antialiased ${
+                            isRTL && item.code === "02" ? "text-right" : ""
+                          }`}
+                        >
+                          {item.value}
+                        </dd>
+                        <p className={`mt-2.5 text-[15px] text-muted/80 ${bodyLeading}`}>
+                          {item.note}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </dl>
 
               {/* Subtle surface illumination tracing cursor across the #111115 carbon faces */}

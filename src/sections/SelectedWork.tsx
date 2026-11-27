@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { MobileReveal } from "../components/MobileReveal";
 import {
   PROJECTS,
   useLanguage,
@@ -11,11 +12,44 @@ const TOTAL_COUNT = String(PROJECTS.length).padStart(2, "0");
 export function SelectedWork() {
   const { lang, isRTL, t } = useLanguage();
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
+  const [mobileDeckIdx, setMobileDeckIdx] = useState(0);
 
   const sectionRef = useRef<HTMLElement>(null);
+  const deckRef = useRef<HTMLDivElement>(null);
+  const deckCardRefs = useRef<(HTMLElement | null)[]>([]);
   const outerRefs = useRef<(HTMLElement | null)[]>([]);
   const innerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const dimRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  // Track active centered card inside mobile swipeable horizontal deck
+  const onDeckScroll = () => {
+    const deck = deckRef.current;
+    if (!deck) return;
+    const center = deck.scrollLeft + deck.clientWidth / 2;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < PROJECTS.length; i++) {
+      const card = deckCardRefs.current[i];
+      if (!card) continue;
+      const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+      const d = Math.abs(cardCenter - center);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    setMobileDeckIdx((prev) => (prev === bestIdx ? prev : bestIdx));
+  };
+
+  const scrollToDeckCard = (idx: number) => {
+    const clamped = Math.max(0, Math.min(PROJECTS.length - 1, idx));
+    const card = deckCardRefs.current[clamped];
+    const deck = deckRef.current;
+    if (!card || !deck) return;
+    const targetLeft = card.offsetLeft - (deck.clientWidth - card.offsetWidth) / 2;
+    deck.scrollTo({ left: targetLeft, behavior: "smooth" });
+    setMobileDeckIdx(clamped);
+  };
 
   // GPU-only sticky stack depth: scale covered card to 0.96 & dim cleanly on >= 768px
   useEffect(() => {
@@ -111,27 +145,220 @@ export function SelectedWork() {
       aria-labelledby="selected-work-heading"
       className="relative border-t border-divider bg-bg py-24 sm:py-28 lg:py-36"
     >
-      <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-12 lg:px-20">
-        {/* Section Header */}
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-              <span aria-hidden className="dot-pulse size-2 rounded-full bg-crimson" />
-              <span className={`${labelCls} text-muted`}>{t.work.label}</span>
-            </div>
-            <h2
-              id="selected-work-heading"
-              className={`${headingCls} mt-4 text-[clamp(30px,3.6vw,48px)] text-ink`}
-            >
-              {t.work.heading}
-            </h2>
-          </div>
+      {/* Mobile subtle atmospheric telemetry grid */}
+      <div aria-hidden className="bg-telemetry-grid pointer-events-none absolute inset-0 md:hidden" />
 
-          <span className={`${labelCls} text-muted/65`}>{t.work.subLabel}</span>
+      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-6 sm:px-12 lg:px-20">
+        {/* Section Header */}
+        <MobileReveal>
+          <div className="mx-auto flex max-w-[1280px] flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <div className="flex items-center gap-3">
+                <span aria-hidden className="dot-pulse size-2 rounded-full bg-crimson" />
+                <span className={`${labelCls} text-muted`}>{t.work.label}</span>
+              </div>
+              <h2
+                id="selected-work-heading"
+                className={`${headingCls} mt-4 text-[clamp(30px,3.6vw,48px)] text-ink`}
+              >
+                {t.work.heading}
+              </h2>
+            </div>
+
+            <span className={`${labelCls} text-muted/65`}>{t.work.subLabel}</span>
+          </div>
+        </MobileReveal>
+      </div>
+
+      {/* MOBILE (< 768px): Horizontal Touch-Swipeable 3D Garage Deck */}
+      <div className="relative z-10 mt-10 md:hidden">
+        {/* Ambient crimson glow behind centered active project card */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-1/3 left-1/2 h-56 w-[84vw] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.12] blur-3xl"
+          style={{
+            background: "radial-gradient(circle, #C8102E 0%, transparent 72%)",
+          }}
+        />
+
+        <div
+          ref={deckRef}
+          dir="ltr"
+          onScroll={onDeckScroll}
+          className="no-ios-callout relative flex snap-x snap-mandatory gap-[14px] overflow-x-auto px-[8vw] py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {PROJECTS.map((project, idx) => {
+            const isActive = idx === mobileDeckIdx;
+            const isLatinTitle = lang === "en" || project.titleIsLatinInAr;
+            return (
+              <article
+                key={project.id}
+                ref={(el) => {
+                  deckCardRefs.current[idx] = el;
+                }}
+                dir={isRTL ? "rtl" : "ltr"}
+                className={`flex w-[84vw] shrink-0 snap-center flex-col overflow-hidden border bg-carbon transition-[transform,opacity,border-color,box-shadow] duration-300 ease-out ${
+                  isActive
+                    ? "scale-100 border-crimson/65 opacity-100 shadow-[0_0_28px_-8px_rgba(200,16,46,0.45)]"
+                    : "scale-[0.93] border-divider opacity-55"
+                }`}
+              >
+                {/* Unified 16:10 Dark Rounded Preview Frame + Inner Vignette */}
+                <div className="p-3 pb-0">
+                  <div
+                    onClick={() => setActiveProject(project)}
+                    className="relative aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-sm border border-divider/80 bg-[#0A0A0C]"
+                  >
+                    <img
+                      src={project.image}
+                      alt={project.title[lang]}
+                      loading={idx <= 1 ? "eager" : "lazy"}
+                      className="size-full object-cover object-top"
+                    />
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        boxShadow: "inset 0 0 28px rgba(10, 10, 12, 0.72)",
+                        background:
+                          "linear-gradient(to top, rgba(10, 10, 12, 0.72) 0%, transparent 45%, rgba(10, 10, 12, 0.25) 100%)",
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Card Telemetry Details */}
+                <div className="flex flex-1 flex-col justify-between p-5">
+                  <div>
+                    <div className="flex items-baseline justify-between gap-3 border-b border-divider pb-3.5">
+                      <div dir="ltr" className="flex items-baseline gap-1.5 select-none">
+                        <span
+                          className={`type-display text-[28px] transition-colors duration-300 ${
+                            isActive ? "text-crimson" : "text-muted/45"
+                          }`}
+                        >
+                          {project.index}
+                        </span>
+                        <span className="label-mono text-muted/35">/ {TOTAL_COUNT}</span>
+                      </div>
+                      <span className={`${labelCls} text-end text-muted/75`}>
+                        {project.categoryLabel[lang]}
+                      </span>
+                    </div>
+
+                    <h3
+                      dir={isLatinTitle ? "ltr" : undefined}
+                      className={`${
+                        isLatinTitle ? "type-display-wrap" : "type-ar-display"
+                      } mt-4 text-[22px] leading-[1.15] text-ink ${
+                        isRTL && isLatinTitle ? "text-right" : ""
+                      }`}
+                    >
+                      {project.title[lang]}
+                    </h3>
+
+                    <p
+                      className={`mt-2.5 line-clamp-3 text-[14px] text-muted ${
+                        isRTL ? "leading-[24px]" : "leading-[22px]"
+                      }`}
+                    >
+                      {project.description[lang]}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 border-t border-divider pt-4">
+                    <p
+                      dir="ltr"
+                      className={`label-mono text-[10px] text-muted/80 ${isRTL ? "text-right" : ""}`}
+                    >
+                      {project.stackReadout}
+                    </p>
+                    <div className="mt-3.5 flex items-center justify-between gap-4">
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`${labelCls} text-ink transition-colors duration-200 hover:text-crimson`}
+                      >
+                        {t.work.liveDemo}
+                      </a>
+                      <a
+                        href={project.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`${labelCls} text-muted transition-colors duration-200 hover:text-ink`}
+                      >
+                        {t.work.sourceLink}
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
 
-        {/* Sticky Stacking Telemetry Build Showcase (desktop >= 768px sticky, mobile vertical) */}
-        <div className="mx-auto mt-14 flex max-w-[1280px] flex-col gap-6 md:mt-16 md:gap-14">
+        {/* Live Telemetry Deck Controls: Index + Segmented Red Progress Pills + Arrows */}
+        <div
+          dir="ltr"
+          className="mx-auto mt-5 flex max-w-[480px] items-center justify-between gap-4 px-6"
+        >
+          <span className="label-mono text-[11px] text-ink">
+            {String(mobileDeckIdx + 1).padStart(2, "0")}{" "}
+            <span className="text-muted/50">/ {TOTAL_COUNT}</span>
+          </span>
+
+          <div className="flex flex-1 items-center gap-1.5" role="tablist" aria-label="Select project">
+            {PROJECTS.map((project, idx) => {
+              const active = idx === mobileDeckIdx;
+              return (
+                <button
+                  key={project.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={`Jump to ${project.title[lang]}`}
+                  onClick={() => scrollToDeckCard(idx)}
+                  className="group flex h-6 flex-1 cursor-pointer items-center"
+                >
+                  <span
+                    className={`block h-[3px] w-full rounded-full transition-all duration-300 ${
+                      active
+                        ? "bg-crimson shadow-[0_0_8px_rgba(200,16,46,0.7)]"
+                        : "bg-divider group-hover:bg-muted/50"
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Previous project"
+              disabled={mobileDeckIdx === 0}
+              onClick={() => scrollToDeckCard(mobileDeckIdx - 1)}
+              className="flex size-8 cursor-pointer items-center justify-center border border-divider bg-carbon font-mono text-[13px] text-ink transition-colors duration-200 hover:border-crimson disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              aria-label="Next project"
+              disabled={mobileDeckIdx === PROJECTS.length - 1}
+              onClick={() => scrollToDeckCard(mobileDeckIdx + 1)}
+              className="flex size-8 cursor-pointer items-center justify-center border border-divider bg-carbon font-mono text-[13px] text-ink transition-colors duration-200 hover:border-crimson disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* DESKTOP (>= 768px): Sticky Stacking Telemetry Build Showcase (100% intact) */}
+      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-6 sm:px-12 lg:px-20">
+        <div className="mx-auto mt-16 hidden max-w-[1280px] flex-col gap-14 md:flex">
           {PROJECTS.map((project, idx) => {
             const isLatinTitle = lang === "en" || project.titleIsLatinInAr;
             return (
@@ -152,20 +379,20 @@ export function SelectedWork() {
                   ref={(el) => {
                     innerRefs.current[idx] = el;
                   }}
-                  className="group relative origin-top border border-divider bg-carbon [transform:none] transition-colors duration-300 hover:border-crimson/55 md:overflow-hidden md:will-change-transform"
+                  className="group relative origin-top overflow-hidden border border-divider bg-carbon transition-colors duration-300 will-change-transform hover:border-crimson/55"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-[60fr_40fr]">
                     {/* Left (60%): Clean 16:10 Project Visual + Cursor-Following VIEW BUILD Pill */}
                     <div
                       onClick={() => setActiveProject(project)}
                       onPointerMove={onMediaPointerMove}
-                      className="group/media relative aspect-[16/10] w-full cursor-pointer overflow-hidden border-b border-divider bg-[#0A0A0C] md:border-e md:border-b-0"
+                      className="group/media relative aspect-[16/10] w-full cursor-pointer overflow-hidden border-b border-divider bg-surface md:border-e md:border-b-0"
                     >
                       <img
                         src={project.image}
                         alt={project.title[lang]}
                         loading={idx === 0 ? "eager" : "lazy"}
-                        className="size-full bg-[#0A0A0C] object-contain object-top transition-transform duration-700 ease-out md:object-cover md:group-hover/media:scale-[1.04]"
+                        className="size-full object-cover transition-transform duration-700 ease-out group-hover/media:scale-[1.04]"
                       />
                       <div
                         aria-hidden

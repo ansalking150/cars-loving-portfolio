@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { MobileReveal } from "../components/MobileReveal";
 import { CONTACT_EMAIL } from "../hero/assets";
 import { useLanguage } from "../i18n/LanguageContext";
 
@@ -73,29 +74,41 @@ export function ContactFooter() {
       <section
         id="contact"
         aria-labelledby="contact-heading"
-        className="relative border-t border-divider bg-bg py-24 sm:py-28 lg:py-36"
+        className="relative overflow-hidden border-t border-divider bg-bg py-24 sm:py-28 lg:py-36"
       >
-        <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-12 lg:px-20">
+        {/* Mobile subtle telemetry grid + restrained crimson radial ambience behind Pit Radio */}
+        <div aria-hidden className="bg-telemetry-grid pointer-events-none absolute inset-0 md:hidden" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-10 left-1/2 h-64 w-[90vw] -translate-x-1/2 rounded-full opacity-[0.09] blur-3xl md:hidden"
+          style={{
+            background: "radial-gradient(circle, #C8102E 0%, transparent 72%)",
+          }}
+        />
+
+        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-6 sm:px-12 lg:px-20">
           <div className="mx-auto max-w-[1280px]">
             {/* Header: 05 // PIT RADIO + Pulsing Status Badge + Massive Display Headline */}
-            <div>
-              <div className="flex flex-wrap items-center gap-4">
-                <span className={`${labelCls} text-muted`}>{t.contact.label}</span>
-                <span
-                  className={`${labelCls} inline-flex items-center gap-2.5 rounded-full border border-crimson/40 bg-crimson/10 px-3.5 py-1 text-ink`}
-                >
-                  <span aria-hidden className="dot-pulse size-2 rounded-full bg-crimson" />
-                  {t.contact.availability}
-                </span>
-              </div>
+            <MobileReveal>
+              <div>
+                <div className="flex flex-wrap items-center gap-4">
+                  <span className={`${labelCls} text-muted`}>{t.contact.label}</span>
+                  <span
+                    className={`${labelCls} inline-flex items-center gap-2.5 rounded-full border border-crimson/40 bg-crimson/10 px-3.5 py-1 text-ink`}
+                  >
+                    <span aria-hidden className="dot-pulse size-2 rounded-full bg-crimson" />
+                    {t.contact.availability}
+                  </span>
+                </div>
 
-              <h2
-                id="contact-heading"
-                className={`${headingCls} mt-6 text-[clamp(34px,6vw,84px)] text-ink`}
-              >
-                {t.contact.heading}
-              </h2>
-            </div>
+                <h2
+                  id="contact-heading"
+                  className={`${headingCls} mt-6 text-[clamp(34px,6vw,84px)] text-ink`}
+                >
+                  {t.contact.heading}
+                </h2>
+              </div>
+            </MobileReveal>
 
             {/* Split Contact Grid: Left 45% Telemetry Rows | Right 55% Minimal Underline Form */}
             <div className="mt-14 grid grid-cols-1 gap-14 lg:mt-18 lg:grid-cols-[45fr_55fr] lg:gap-20">

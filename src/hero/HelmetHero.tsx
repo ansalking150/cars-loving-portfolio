@@ -103,9 +103,31 @@ export function HelmetHero({ topLayer, revealLayer }: HelmetHeroProps) {
     <section
       ref={sectionRef}
       aria-label="Hero"
-      className="relative h-[112svh] w-full bg-bg"
+      className="no-ios-callout relative h-[112svh] w-full bg-bg select-none"
     >
       <div className="sticky top-0 h-svh min-h-[100svh] w-full overflow-hidden bg-bg">
+        {/* Mobile faint telemetry grid + ambient crimson radial glow behind helmet */}
+        <div
+          aria-hidden
+          className="bg-telemetry-grid pointer-events-none absolute inset-0 md:hidden"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.08] md:hidden"
+          style={{
+            background:
+              "radial-gradient(62% 50% at 50% 50%, #C8102E 0%, transparent 72%)",
+          }}
+        />
+        {/* Subtle 1.2s initial crimson visor scan pulse on mobile */}
+        <div
+          aria-hidden
+          className="animate-visor-pulse pointer-events-none absolute top-[51%] left-1/2 z-10 h-32 w-56 rounded-full border border-crimson/55 md:hidden"
+          style={{
+            boxShadow: "0 0 32px rgba(200, 16, 46, 0.35), inset 0 0 24px rgba(200, 16, 46, 0.18)",
+          }}
+        />
+
         {/* Ambient radial depth vignette behind back-layer typography */}
         <div
           aria-hidden
@@ -161,7 +183,7 @@ export function HelmetHero({ topLayer, revealLayer }: HelmetHeroProps) {
         </div>
 
         {/* 3. FRONT FLOATING HUD LAYER (z-20): Pinned cleanly to 100vh viewport edges */}
-        <div dir="ltr" className="pointer-events-none absolute inset-0 z-20 mx-auto max-w-[1440px]">
+        <div dir="ltr" className="no-ios-callout pointer-events-none absolute inset-0 z-20 mx-auto max-w-[1440px] select-none">
           {/* Top-Left (below navbar): SCAN // BIOMETRICS */}
           <div
             aria-hidden
