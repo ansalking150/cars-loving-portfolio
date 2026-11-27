@@ -1,13 +1,54 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TECH_MARQUEE, useLanguage } from "../i18n/LanguageContext";
+
+const SHUTTER_EASE = "cubic-bezier(0.77, 0, 0.175, 1)";
 
 export function UnderTheHood() {
   const { isRTL, t } = useLanguage();
   const specGridRef = useRef<HTMLDivElement>(null);
+  const portraitRef = useRef<HTMLDivElement>(null);
+  const laserTimerRef = useRef<number | null>(null);
+
+  const [isOffDuty, setIsOffDuty] = useState(false);
+  const [laserVisible, setLaserVisible] = useState(false);
+  const [isCoarsePointer, setIsCoarsePointer] = useState(false);
 
   const labelCls = isRTL ? "label-ar" : "label-mono";
   const headingCls = isRTL ? "type-ar-display" : "type-display-wrap";
   const bodyLeading = isRTL ? "leading-[28px]" : "leading-[26px]";
+
+  useEffect(() => {
+    const mq = window.matchMedia("(pointer: coarse)");
+    const update = () => setIsCoarsePointer(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => {
+      mq.removeEventListener("change", update);
+      if (laserTimerRef.current !== null) {
+        window.clearTimeout(laserTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerShutterMode = (next: boolean) => {
+    setIsOffDuty(next);
+    setLaserVisible(true);
+    if (laserTimerRef.current !== null) {
+      window.clearTimeout(laserTimerRef.current);
+    }
+    laserTimerRef.current = window.setTimeout(() => {
+      setLaserVisible(false);
+    }, 550);
+  };
+
+  const onPortraitPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
+    const el = portraitRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--px", `${(e.clientX - rect.left).toFixed(1)}px`);
+    el.style.setProperty("--py", `${(e.clientY - rect.top).toFixed(1)}px`);
+  };
 
   // Cursor-reactive Spotlight Hover along 2x2 Spec Grid borders & carbon surfaces
   const onGridPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -47,17 +88,142 @@ export function UnderTheHood() {
             {/* Left Column (40%): Editorial Dark-Framed Portrait + 3-Line Bio + Crimson Sweep Resume CTA */}
             <div className="flex flex-col justify-between border border-divider bg-carbon p-6 sm:p-8">
               <div>
-                <div className="relative overflow-hidden border border-divider bg-bg">
-                  <img
-                    src={`${import.meta.env.BASE_URL}assets/about/anas-portrait.webp`}
-                    alt={t.underHood.portraitAlt}
-                    loading="lazy"
-                    className="aspect-[1145/1188] w-full object-cover"
-                  />
+                {/* Interactive TRACK MODE ⇄ OFF-DUTY Shutter Wipe Portrait Card */}
+                <div
+                  ref={portraitRef}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isOffDuty}
+                  aria-label="Toggle portrait between Track Mode and Off-Duty"
+                  onPointerMove={onPortraitPointerMove}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType !== "touch") triggerShutterMode(true);
+                  }}
+                  onPointerLeave={(e) => {
+                    if (e.pointerType !== "touch") triggerShutterMode(false);
+                  }}
+                  onClick={() => {
+                    if (isCoarsePointer) triggerShutterMode(!isOffDuty);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      triggerShutterMode(!isOffDuty);
+                    }
+                  }}
+                  className="group/portrait relative cursor-pointer select-none overflow-hidden bg-divider p-px focus-visible:outline-1 focus-visible:outline-crimson"
+                >
+                  {/* Border-illuminating radial spotlight layer synced with 2x2 Spec Grid */}
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-carbon/80 to-transparent"
+                    className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${
+                      isOffDuty ? "opacity-100" : "opacity-0 group-hover/portrait:opacity-100"
+                    }`}
+                    style={{
+                      background:
+                        "radial-gradient(300px circle at var(--px, 50%) var(--py, 50%), rgba(200, 16, 46, 0.9), rgba(242, 242, 244, 0.2) 45%, transparent 75%)",
+                    }}
                   />
+
+                  <div className="relative z-10 aspect-[1145/1188] w-full overflow-hidden bg-bg">
+                    {/* Depth zoom wrapper (1.0 -> 1.03 on active) */}
+                    <div
+                      className="relative h-full w-full transition-transform duration-[550ms]"
+                      style={{
+                        transform: isOffDuty ? "scale(1.03)" : "scale(1)",
+                        transitionTimingFunction: SHUTTER_EASE,
+                      }}
+                    >
+                      {/* Default Layer (TRACK MODE): Dark AMG racing-suit portrait */}
+                      <img
+                        src={`${import.meta.env.BASE_URL}assets/about/anas-portrait.webp`}
+                        alt={t.underHood.portraitAlt}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+
+                      {/* Hover/Tap Layer (OFF-DUTY): Real photo with smart chest-up crop & dark mood grading */}
+                      <div
+                        aria-hidden={!isOffDuty}
+                        className="pointer-events-none absolute inset-0 overflow-hidden transition-[clip-path] duration-[550ms]"
+                        style={{
+                          clipPath: isOffDuty ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)",
+                          transitionTimingFunction: SHUTTER_EASE,
+                        }}
+                      >
+                        <img
+                          src={`${import.meta.env.BASE_URL}assets/about/anas-off-duty.jpg`}
+                          alt="Anas Ahmed off-duty portrait in black button-up shirt"
+                          loading="lazy"
+                          className="h-full w-full scale-[1.18] object-cover object-[50%_18%] contrast-[1.06] brightness-[0.92] saturate-[0.85]"
+                        />
+                        {/* Soft dark edge & bottom vignette blending into #0A0A0C */}
+                        <div
+                          aria-hidden
+                          className="absolute inset-0"
+                          style={{
+                            background:
+                              "radial-gradient(circle at 50% 42%, transparent 48%, rgba(10, 10, 12, 0.58) 100%)",
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Shared bottom vignette into #0A0A0C */}
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-[#0A0A0C] via-[#0A0A0C]/55 to-transparent"
+                    />
+
+                    {/* Crimson Laser Leading Edge riding along the shutter wipe boundary */}
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-y-0 z-20 w-[2px] -translate-x-1/2 bg-crimson transition-[left,opacity]"
+                      style={{
+                        left: isOffDuty ? "100%" : "0%",
+                        opacity: laserVisible ? 1 : 0,
+                        boxShadow:
+                          "0 0 12px 2px rgba(200, 16, 46, 0.9), 0 0 26px 4px rgba(200, 16, 46, 0.45)",
+                        transitionProperty: "left, opacity",
+                        transitionDuration: "550ms, 180ms",
+                        transitionTimingFunction: `${SHUTTER_EASE}, ease-out`,
+                      }}
+                    />
+
+                    {/* Top-Right Telemetry Mode Pill */}
+                    <div
+                      dir="ltr"
+                      className="pointer-events-none absolute right-3 top-3 z-30 flex items-center gap-2 border border-[#1E1E24] bg-[#0A0A0C]/75 px-2.5 py-1 font-mono text-[11px] tracking-[0.06em] backdrop-blur-md transition-colors duration-300"
+                    >
+                      <span
+                        aria-hidden
+                        className={`size-1.5 rounded-full transition-colors duration-300 ${
+                          isOffDuty ? "dot-pulse bg-crimson" : "bg-muted"
+                        }`}
+                      />
+                      <span
+                        className={`transition-colors duration-300 ${
+                          isOffDuty ? "text-ink" : "text-muted"
+                        }`}
+                      >
+                        {isOffDuty ? "OFF-DUTY // REAL ME" : "TRACK MODE"}
+                      </span>
+                    </div>
+
+                    {/* Bottom-Left Telemetry Micro Caption */}
+                    <div
+                      dir="ltr"
+                      className="pointer-events-none absolute bottom-3 left-3 z-30 font-mono text-[11px] tracking-[0.06em] transition-colors duration-300"
+                    >
+                      <span className={isOffDuty ? "text-ink/90" : "text-muted/90"}>
+                        {isOffDuty
+                          ? "ANAS AHMED // ALEXANDRIA, EG"
+                          : isCoarsePointer
+                            ? "[ TAP TO SWITCH MODE ]"
+                            : "[ HOVER TO SWITCH MODE ]"}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 <p className={`mt-6 text-[16px] text-muted ${bodyLeading}`}>
