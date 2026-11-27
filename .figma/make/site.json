@@ -1,0 +1,10 @@
+{
+  "description": "A cinematic portfolio showcasing frontend developer Anas Ahmed Hasan’s work, services, and contact details through an immersive motorsport-inspired experience.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

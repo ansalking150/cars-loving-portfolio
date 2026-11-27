@@ -1,0 +1,158 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Inter:wght@400;500&display=swap');
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'JetBrains Mono:Medium';
+  src: url('https://static.figma.com/font/JetBrainsMono_wght__1') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Syne:ExtraBold';
+  src: url('https://static.figma.com/font/Syne_wght__2') format('woff2');
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
+
+/* Tokens mirror the Figma "Tokens" variable collection */
+@theme {
+  --color-bg: #0a0a0c;
+  --color-carbon: #111115;
+  --color-surface: #131317;
+  --color-divider: #1e1e24;
+  --color-hairline: rgb(255 255 255 / 0.08);
+  --color-ink: #f2f2f4;
+  --color-muted: #8a8a93;
+  --color-crimson: #c8102e;
+  --font-display: 'Syne:ExtraBold', sans-serif;
+  --font-mono: 'JetBrains Mono:Medium', ui-monospace, monospace;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-ar-display: 'Cairo', sans-serif;
+  --font-ar-body: 'IBM Plex Sans Arabic', sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color-scheme: dark;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  [dir='rtl'] body {
+    font-family: var(--font-ar-body);
+  }
+  ::selection {
+    background: var(--color-crimson);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 1px solid var(--color-ink);
+    outline-offset: 4px;
+  }
+}
+
+/* Label/Mono 12 */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Caption/Mono 12 */
+@utility caption-mono {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+}
+
+/* Display — Syne ExtraBold, uppercase, -2% */
+@utility type-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Display heading that wraps cleanly inside editorial columns */
+@utility type-display-wrap {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+/* Arabic display & label utilities: Cairo Black + IBM Plex Sans Arabic, strictly 0 letter-spacing */
+@utility type-ar-display {
+  font-family: var(--font-ar-display);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+@utility label-ar {
+  font-family: var(--font-ar-body), var(--font-mono);
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+@keyframes telemetry-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+}
+
+@utility dot-pulse {
+  animation: telemetry-pulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes crimson-line-drop {
+  0% {
+    transform: translateY(-105%);
+  }
+  100% {
+    transform: translateY(105%);
+  }
+}
+
+@utility scroll-line-drop {
+  animation: crimson-line-drop 1.9s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes marquee-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@utility animate-marquee {
+  animation: marquee-drift 32s linear infinite;
+}
