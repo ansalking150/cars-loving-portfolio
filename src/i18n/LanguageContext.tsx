@@ -28,7 +28,7 @@ export const PROJECTS: readonly ProjectItem[] = [
     },
     stackReadout: "REACT • VITE • BILINGUAL UI • TECHNICAL SEO",
     tags: ["React", "Vite", "SEO"],
-    image: "/assets/work/negm-tex.webp",
+    image: `${import.meta.env.BASE_URL}assets/work/negm-tex.webp`,
     sourceUrl: "https://github.com",
   },
   {
@@ -43,7 +43,7 @@ export const PROJECTS: readonly ProjectItem[] = [
     },
     stackReadout: "NEXT.JS • TYPESCRIPT • 3D MOTION • TAILWIND CSS",
     tags: ["Next.js", "TypeScript", "Tailwind"],
-    image: "/assets/work/px-store.webp",
+    image: `${import.meta.env.BASE_URL}assets/work/px-store.webp`,
     sourceUrl: "https://github.com",
   },
   {
@@ -58,7 +58,7 @@ export const PROJECTS: readonly ProjectItem[] = [
     },
     stackReadout: "REACT • NODE.JS • LIVE LEADERBOARD • TAILWIND CSS",
     tags: ["React", "Node.js", "Tailwind"],
-    image: "/assets/work/educomp.webp",
+    image: `${import.meta.env.BASE_URL}assets/work/educomp.webp`,
     sourceUrl: "https://github.com",
   },
   {
@@ -73,7 +73,7 @@ export const PROJECTS: readonly ProjectItem[] = [
     },
     stackReadout: "REACT • FLUID LAYOUT • MOTION UI • TAILWIND CSS",
     tags: ["React", "Tailwind"],
-    image: "/assets/work/maison.webp",
+    image: `${import.meta.env.BASE_URL}assets/work/maison.webp`,
     sourceUrl: "https://github.com",
   },
 ];

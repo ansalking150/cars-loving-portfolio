@@ -49,7 +49,7 @@ export function UnderTheHood() {
               <div>
                 <div className="relative overflow-hidden border border-divider bg-bg">
                   <img
-                    src="/assets/about/anas-portrait.webp"
+                    src={`${import.meta.env.BASE_URL}assets/about/anas-portrait.webp`}
                     alt={t.underHood.portraitAlt}
                     loading="lazy"
                     className="aspect-[1145/1188] w-full object-cover"
@@ -67,7 +67,7 @@ export function UnderTheHood() {
 
               <div className="mt-8 pt-2">
                 <a
-                  href="/Anas-Ahmed-Hasan-Resume.html"
+                  href={`${import.meta.env.BASE_URL}Anas-Ahmed-Hasan-Resume.html`}
                   download="Anas-Ahmed-Hasan-Resume.html"
                   className={`${labelCls} group/btn relative inline-flex overflow-hidden border border-crimson px-6 py-3.5 text-ink`}
                 >

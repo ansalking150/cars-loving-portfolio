@@ -1,4 +1,5 @@
-const base = "/assets/hero";
+const baseUrl = import.meta.env.BASE_URL;
+const base = `${baseUrl}assets/hero`;
 
 export const asset = {
   drift0: `${base}/drift-0.webp`,
@@ -13,9 +14,9 @@ export const asset = {
 };
 
 export const aboutAsset = {
-  helmetVisorClosed: "/assets/about/helmet-visor-closed.webp",
-  helmetFaceReveal: "/assets/about/helmet-face-reveal.webp",
-  helmetMatte: "/assets/about/helmet-matte.webp",
+  helmetVisorClosed: `${baseUrl}assets/about/helmet-visor-closed.webp`,
+  helmetFaceReveal: `${baseUrl}assets/about/helmet-face-reveal.webp`,
+  helmetMatte: `${baseUrl}assets/about/helmet-matte.webp`,
 };
 
 export const CONTACT_EMAIL = "anaslking150@gmail.com";
