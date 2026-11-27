@@ -5,7 +5,7 @@ import {
   type ProjectItem,
 } from "../i18n/LanguageContext";
 
-const STICKY_TOPS = [90, 112, 134, 156] as const;
+const STICKY_TOPS = [90, 112, 134, 156, 178] as const;
 const TOTAL_COUNT = String(PROJECTS.length).padStart(2, "0");
 
 export function SelectedWork() {
@@ -234,13 +234,14 @@ export function SelectedWork() {
                         </p>
 
                         <div className="mt-5 flex items-center justify-between gap-6">
-                          <button
-                            type="button"
-                            onClick={() => setActiveProject(project)}
-                            className={`${labelCls} cursor-pointer text-ink transition-colors duration-200 hover:text-crimson`}
+                          <a
+                            href={project.liveUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`${labelCls} text-ink transition-colors duration-200 hover:text-crimson`}
                           >
                             {t.work.liveDemo}
-                          </button>
+                          </a>
 
                           <a
                             href={project.sourceUrl}
@@ -273,7 +274,7 @@ export function SelectedWork() {
         {/* Archive Link */}
         <div className="mx-auto mt-14 flex max-w-[1280px] justify-end">
           <a
-            href="https://github.com"
+            href="https://github.com/ansalking150"
             target="_blank"
             rel="noreferrer"
             className={`${labelCls} inline-flex items-center border-b border-divider pb-1.5 text-muted transition-colors duration-200 hover:border-crimson hover:text-ink`}
@@ -340,13 +341,23 @@ export function SelectedWork() {
                 <span dir="ltr" className="label-mono text-muted/85">
                   {activeProject.stackReadout}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => handleInquireProject(activeProject)}
-                  className={`${labelCls} cursor-pointer border border-crimson px-5 py-2.5 text-ink transition-colors duration-200 hover:bg-crimson/15`}
-                >
-                  {t.work.modalInquire}
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <a
+                    href={activeProject.liveUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`${labelCls} border border-divider px-5 py-2.5 text-ink transition-colors duration-200 hover:border-crimson`}
+                  >
+                    {t.work.liveDemo}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => handleInquireProject(activeProject)}
+                    className={`${labelCls} cursor-pointer border border-crimson px-5 py-2.5 text-ink transition-colors duration-200 hover:bg-crimson/15`}
+                  >
+                    {t.work.modalInquire}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
